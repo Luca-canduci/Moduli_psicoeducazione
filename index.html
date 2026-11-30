@@ -1713,7 +1713,7 @@
                     .eq('id', user.id)
                     .maybeSingle();
 
-                const metaName = (user.user_metadata?.full_name || '').trim();
+                const metaName = (user.user_metadata?.display_name || user.user_metadata?.full_name || '').trim();
 
                 if (!error && !profile) {
                     const fallbackName = metaName || (user.email ? user.email.split('@')[0] : 'Partecipante');
@@ -1722,7 +1722,7 @@
                         .upsert({
                             id: user.id,
                             email: user.email,
-                            full_name: fallbackName
+                            display_name: fallbackName
                         })
                         .select()
                         .maybeSingle();
@@ -1733,10 +1733,10 @@
                     openCloudAuthModal(true);
                     showAuthFeedback('Errore nel caricamento del profilo dal Cloud: ' + error.message, true);
                     return;
-                } else if ((!profile.full_name || !profile.full_name.trim()) && metaName) {
+                } else if ((!profile.display_name || !profile.display_name.trim()) && metaName) {
                     const { data: patched } = await supabaseClient
                         .from('profiles')
-                        .update({ full_name: metaName })
+                        .update({ display_name: metaName })
                         .eq('id', user.id)
                         .select()
                         .maybeSingle();
@@ -1750,7 +1750,7 @@
                 if (profile && !profile.is_approved && profile.role !== 'admin') {
                     // Sincronizza comunque eventuali parametri del Link Magico sul profilo in attesa
                     await syncPendingMagicParamsToCloudProfile(profile);
-                    document.getElementById('waitingUserName').textContent = profile.full_name || 'Partecipante';
+                    document.getElementById('waitingUserName').textContent = profile.display_name || 'Partecipante';
                     document.getElementById('waitingUserEmail').textContent = profile.email || user.email;
                     document.getElementById('waitingRoomOverlay').classList.remove('hidden');
                     return;
@@ -1775,7 +1775,7 @@
                     profile = await syncPendingMagicParamsToCloudProfile(profile);
                     currentCloudProfile = profile;
 
-                    portalState.patientName = profile.full_name || '';
+                    portalState.patientName = profile.display_name || '';
                     const rawMods = Array.isArray(profile.unlocked_modules) && profile.unlocked_modules.length > 0
                         ? profile.unlocked_modules
                         : ['1'];
@@ -1791,7 +1791,7 @@
                 const pill = document.getElementById('loggedUserPill');
                 pill.classList.remove('hidden');
                 pill.classList.add('flex');
-                document.getElementById('loggedUserNameLabel').textContent = profile?.full_name || user.email;
+                document.getElementById('loggedUserNameLabel').textContent = profile?.display_name || user.email;
                 document.getElementById('btnOpenCloudAuth').classList.add('hidden');
 
                 await pullCloudHomeworksToLocal();
@@ -1828,8 +1828,8 @@
                 const updatedModules = [...Array.from(mergedSet), `__track:${finalTrack}`];
                 const updates = { unlocked_modules: updatedModules };
 
-                if (pending.patientName && (!profile.full_name || !profile.full_name.trim())) {
-                    updates.full_name = pending.patientName;
+                if (pending.patientName && (!profile.display_name || !profile.display_name.trim())) {
+                    updates.display_name = pending.patientName;
                 }
 
                 const { data: updatedProfile, error } = await supabaseClient
@@ -1943,7 +1943,7 @@
 
             const { data: allSubs, error: subsErr } = await supabaseClient
                 .from('homework_submissions')
-                .select('user_id, module_id, homework_data, updated_at');
+                .select('user_id, module_id, state_data, updated_at');
 
             if (subsErr) {
                 showToast('Errore lettura homework dei pazienti: ' + subsErr.message + ' (controlla le policy RLS su Supabase)');
@@ -1981,19 +1981,19 @@
                         const rawM = Array.isArray(p.unlocked_modules) ? p.unlocked_modules : ['1'];
                         const cleanCount = rawM.filter(x => typeof x === 'string' && !x.startsWith('__')).length;
                         const isAdhdOnly = rawM.includes('__track:adhd_only');
-                        return `<option value="${p.id}" ${p.id === selectedCloudPatientId ? 'selected' : ''}>${escapeHtml(p.full_name || p.email || 'Paziente')} (${isAdhdOnly ? '🎯 Solo ADHD • ' : ''}${cleanCount} sbloccati)</option>`;
+                        return `<option value="${p.id}" ${p.id === selectedCloudPatientId ? 'selected' : ''}>${escapeHtml(p.display_name || p.email || 'Paziente')} (${isAdhdOnly ? '🎯 Solo ADHD • ' : ''}${cleanCount} sbloccati)</option>`;
                     }).join('');
             }
 
             if (selectHw) {
                 const currentHwPatient = selectHw.value;
                 selectHw.innerHTML = `<option value="">-- Scegli il paziente da esaminare --</option>` +
-                    approvedPatients.map(p => `<option value="${p.id}" ${p.id === currentHwPatient ? 'selected' : ''}>${escapeHtml(p.full_name || p.email || 'Paziente')} (${escapeHtml(p.email || '')})</option>`).join('');
+                    approvedPatients.map(p => `<option value="${p.id}" ${p.id === currentHwPatient ? 'selected' : ''}>${escapeHtml(p.display_name || p.email || 'Paziente')} (${escapeHtml(p.email || '')})</option>`).join('');
             }
 
             if (selectDossier) {
                 selectDossier.innerHTML = `<option value="">-- Scegli Paziente --</option>` +
-                    approvedPatients.map(p => `<option value="${p.id}" ${p.id === selectedDossierPatientId ? 'selected' : ''}>${escapeHtml(p.full_name || p.email || 'Paziente')} (${escapeHtml(p.email || '')})</option>`).join('');
+                    approvedPatients.map(p => `<option value="${p.id}" ${p.id === selectedDossierPatientId ? 'selected' : ''}>${escapeHtml(p.display_name || p.email || 'Paziente')} (${escapeHtml(p.email || '')})</option>`).join('');
             }
         }
 
@@ -2011,7 +2011,7 @@
             const filtered = adminPatientsCache.filter(p => {
                 if (p.role === 'admin') return false;
                 if (!searchQ) return true;
-                const hay = `${p.full_name || ''} ${p.email || ''}`.toLowerCase();
+                const hay = `${p.display_name || ''} ${p.email || ''}`.toLowerCase();
                 return hay.includes(searchQ);
             });
 
@@ -2034,16 +2034,16 @@
                         : '');
 
                 const userSubs = p._subs || [];
-                const hwDoneCount = userSubs.filter(s => MODULES_DB.some(m => m.id === s.module_id) && isHomeworkDataMeaningful(s.homework_data)).length;
-                const modWorkedCount = userSubs.filter(s => String(s.module_id).startsWith('mod_state_') && isModuleStateMeaningful(s.homework_data)).length;
-                const hasScratchpad = userSubs.some(s => s.module_id === 'session_notes' && (s.homework_data?.notes || '').trim().length > 0);
+                const hwDoneCount = userSubs.filter(s => MODULES_DB.some(m => m.id === s.module_id) && isHomeworkDataMeaningful(s.state_data)).length;
+                const modWorkedCount = userSubs.filter(s => String(s.module_id).startsWith('mod_state_') && isModuleStateMeaningful(s.state_data)).length;
+                const hasScratchpad = userSubs.some(s => s.module_id === 'session_notes' && (s.state_data?.notes || '').trim().length > 0);
                 const pctUnlocked = Math.min(100, Math.round((cleanMods.length / totalTarget) * 100));
 
                 return `
                     <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 p-4 rounded-2xl ${isApproved ? 'bg-slate-800/90 border border-slate-700' : 'bg-amber-950/40 border-2 border-amber-500/60'}">
                         <div class="space-y-1.5 flex-1 min-w-0 w-full">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-extrabold text-white text-sm">${escapeHtml(p.full_name || 'Senza Nome')}</span>
+                                <span class="font-extrabold text-white text-sm">${escapeHtml(p.display_name || 'Senza Nome')}</span>
                                 <span class="text-xs text-slate-400">${escapeHtml(p.email || '')}</span>
                                 ${isApproved
                                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">Attivo</span>'
@@ -2107,7 +2107,7 @@
             const patient = adminPatientsCache.find(p => p.id === patientId);
             if (!patient) return;
 
-            document.getElementById('dossierPatientNameTitle').textContent = patient.full_name || 'Paziente';
+            document.getElementById('dossierPatientNameTitle').textContent = patient.display_name || 'Paziente';
             document.getElementById('dossierPatientEmailSubtitle').textContent = `${patient.email || ''} • Qualsiasi Modulo o Homework aperto da qui verrà salvato sul suo profilo Cloud.`;
 
             const rawMods = Array.isArray(patient.unlocked_modules) && patient.unlocked_modules.length ? patient.unlocked_modules : ['1'];
@@ -2159,22 +2159,22 @@
                     .eq('module_id', adminNoteKey)
                     .maybeSingle();
 
-                if (adminPrivRow?.homework_data?.notes !== undefined) {
-                    privateNotesText = adminPrivRow.homework_data.notes;
-                } else if (currentDossierSubmissionsMap['clinician_private_notes']?.homework_data?.notes) {
+                if (adminPrivRow?.state_data?.notes !== undefined) {
+                    privateNotesText = adminPrivRow.state_data.notes;
+                } else if (currentDossierSubmissionsMap['clinician_private_notes']?.state_data?.notes) {
                     // Migrazione automatica e messa in sicurezza di eventuali note salvate nella vecchia versione
-                    privateNotesText = currentDossierSubmissionsMap['clinician_private_notes'].homework_data.notes;
+                    privateNotesText = currentDossierSubmissionsMap['clinician_private_notes'].state_data.notes;
                     await supabaseClient
                         .from('homework_submissions')
                         .upsert({
                             user_id: currentCloudUser.id,
                             module_id: adminNoteKey,
-                            homework_data: { notes: privateNotesText, updatedAt: new Date().toISOString() },
+                            state_data: { notes: privateNotesText, updatedAt: new Date().toISOString() },
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'user_id,module_id' });
                     await supabaseClient
                         .from('homework_submissions')
-                        .update({ homework_data: {}, updated_at: new Date().toISOString() })
+                        .update({ state_data: {}, updated_at: new Date().toISOString() })
                         .eq('user_id', patientId)
                         .eq('module_id', 'clinician_private_notes');
                     await supabaseClient
@@ -2198,8 +2198,8 @@
             const unlockedVisibleCount = visibleModules.filter(m => unlockedIds.includes(m.id)).length;
             const pct = visibleModules.length > 0 ? Math.round((unlockedVisibleCount / visibleModules.length) * 100) : 0;
 
-            const hwDoneCount = MODULES_DB.filter(m => isHomeworkDataMeaningful(currentDossierSubmissionsMap[m.id]?.homework_data)).length;
-            const modSavedCount = MODULES_DB.filter(m => isModuleStateMeaningful(currentDossierSubmissionsMap[`mod_state_${m.id}`]?.homework_data)).length;
+            const hwDoneCount = MODULES_DB.filter(m => isHomeworkDataMeaningful(currentDossierSubmissionsMap[m.id]?.state_data)).length;
+            const modSavedCount = MODULES_DB.filter(m => isModuleStateMeaningful(currentDossierSubmissionsMap[`mod_state_${m.id}`]?.state_data)).length;
 
             document.getElementById('dossierStatProgressPct').textContent = `${pct}%`;
             document.getElementById('dossierStatUnlockedCount').textContent = `${unlockedVisibleCount} / ${visibleModules.length} sbloccati`;
@@ -2211,7 +2211,7 @@
                 : 'Ultima attività: Nessun salvataggio';
 
             const scratchSub = currentDossierSubmissionsMap['session_notes'];
-            const scratchNotes = scratchSub?.homework_data?.notes || '';
+            const scratchNotes = scratchSub?.state_data?.notes || '';
             document.getElementById('dossierPatientScratchpadText').textContent = scratchNotes.trim()
                 ? scratchNotes
                 : 'Nessun appunto scritto dal paziente per questa seduta.';
@@ -2235,10 +2235,10 @@
                 const isUnlocked = unlockedIds.includes(m.id);
                 const isHiddenInTrack = (trackMode === 'adhd_only' && !ADHD_CORE_IDS.includes(m.id) && !isUnlocked);
                 const hwRow = currentDossierSubmissionsMap[m.id];
-                const isHwCompiled = isHomeworkDataMeaningful(hwRow?.homework_data);
+                const isHwCompiled = isHomeworkDataMeaningful(hwRow?.state_data);
                 const modStateRow = currentDossierSubmissionsMap[`mod_state_${m.id}`];
-                const isModWorked = isModuleStateMeaningful(modStateRow?.homework_data);
-                const feedbackObj = hwRow?.homework_data?._clinician_feedback || null;
+                const isModWorked = isModuleStateMeaningful(modStateRow?.state_data);
+                const feedbackObj = hwRow?.state_data?._clinician_feedback || null;
 
                 return `
                     <div class="p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
@@ -2325,7 +2325,7 @@
                 return;
             }
             patient.unlocked_modules = updatedArray;
-            showToast(`Modulo ${modId.toUpperCase()} aggiornato per ${patient.full_name || patient.email}!`);
+            showToast(`Modulo ${modId.toUpperCase()} aggiornato per ${patient.display_name || patient.email}!`);
             await openPatientDossier(selectedDossierPatientId);
             renderAdminPatientsTable();
             populatePatientSelectDropdowns();
@@ -2366,7 +2366,7 @@
                 .upsert({
                     user_id: currentCloudUser.id,
                     module_id: adminNoteKey,
-                    homework_data: {
+                    state_data: {
                         notes: notesText,
                         patientId: selectedDossierPatientId,
                         updatedAt: new Date().toISOString()
@@ -2397,7 +2397,7 @@
             activeClinicalSessionTarget = {
                 active: true,
                 patientId: patientId,
-                patientName: patient.full_name || patient.email || 'Paziente',
+                patientName: patient.display_name || patient.email || 'Paziente',
                 modId: modId,
                 mode: mode,
                 returnTab: returnTab
@@ -2405,8 +2405,8 @@
 
             const existingHwRow = currentDossierSubmissionsMap[modId];
             try {
-                if (existingHwRow && existingHwRow.homework_data) {
-                    localStorage.setItem(mod.hwStorageKey, JSON.stringify(existingHwRow.homework_data));
+                if (existingHwRow && existingHwRow.state_data) {
+                    localStorage.setItem(mod.hwStorageKey, JSON.stringify(existingHwRow.state_data));
                 } else {
                     localStorage.removeItem(mod.hwStorageKey);
                 }
@@ -2565,7 +2565,7 @@
                     }
                     const raw = localStorage.getItem(mod.hwStorageKey);
                     const existingRow = currentDossierSubmissionsMap[mod.id];
-                    const existingFb = existingRow?.homework_data?._clinician_feedback || null;
+                    const existingFb = existingRow?.state_data?._clinician_feedback || null;
 
                     if (raw) {
                         const parsed = JSON.parse(raw);
@@ -2577,7 +2577,7 @@
                                 .upsert({
                                     user_id: targetUserId,
                                     module_id: mod.id,
-                                    homework_data: parsed,
+                                    state_data: parsed,
                                     updated_at: new Date().toISOString()
                                 }, { onConflict: 'user_id,module_id' })
                                 .select()
@@ -2590,7 +2590,7 @@
                                 .upsert({
                                     user_id: targetUserId,
                                     module_id: mod.id,
-                                    homework_data: {},
+                                    state_data: {},
                                     updated_at: new Date().toISOString()
                                 }, { onConflict: 'user_id,module_id' });
                             saveError = error;
@@ -2602,7 +2602,7 @@
                             .upsert({
                                 user_id: targetUserId,
                                 module_id: mod.id,
-                                homework_data: existingFb ? { _clinician_feedback: existingFb } : {},
+                                state_data: existingFb ? { _clinician_feedback: existingFb } : {},
                                 updated_at: new Date().toISOString()
                             }, { onConflict: 'user_id,module_id' });
                         saveError = error;
@@ -2617,7 +2617,7 @@
                             .upsert({
                                 user_id: targetUserId,
                                 module_id: `mod_state_${mod.id}`,
-                                homework_data: domState,
+                                state_data: domState,
                                 updated_at: new Date().toISOString()
                             }, { onConflict: 'user_id,module_id' })
                             .select()
@@ -2687,7 +2687,7 @@
             const patient = adminPatientsCache.find(p => p.id === patientId);
             if (!patient) return;
 
-            adminSelectedPatientName = patient.full_name || '';
+            adminSelectedPatientName = patient.display_name || '';
             document.getElementById('adminPatientNameInput').value = adminSelectedPatientName;
             const rawMods = Array.isArray(patient.unlocked_modules) && patient.unlocked_modules.length > 0
                 ? [...patient.unlocked_modules]
@@ -2731,7 +2731,7 @@
             const modulesWithTrackMeta = [...cleanModules, `__track:${currentAdminTrackMode}`];
 
             const updates = { unlocked_modules: modulesWithTrackMeta };
-            if (nameVal) updates.full_name = nameVal;
+            if (nameVal) updates.display_name = nameVal;
 
             const { error } = await supabaseClient
                 .from('profiles')
@@ -2772,12 +2772,12 @@
                 return;
             }
 
-            const scratchpadSub = subs.find(s => s.module_id === 'session_notes' && (s.homework_data?.notes || '').trim().length > 0);
-            const regularSubs = subs.filter(s => MODULES_DB.some(m => m.id === s.module_id) && (isHomeworkDataMeaningful(s.homework_data) || s.homework_data?._clinician_feedback));
+            const scratchpadSub = subs.find(s => s.module_id === 'session_notes' && (s.state_data?.notes || '').trim().length > 0);
+            const regularSubs = subs.filter(s => MODULES_DB.some(m => m.id === s.module_id) && (isHomeworkDataMeaningful(s.state_data) || s.state_data?._clinician_feedback));
 
             let html = '';
 
-            if (scratchpadSub && scratchpadSub.homework_data?.notes) {
+            if (scratchpadSub && scratchpadSub.state_data?.notes) {
                 const updatedNoteDate = scratchpadSub.updated_at
                     ? new Date(scratchpadSub.updated_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : '';
@@ -2789,7 +2789,7 @@
                             </span>
                             <span class="text-[11px] text-amber-200/80">${escapeHtml(updatedNoteDate)}</span>
                         </div>
-                        <p class="text-xs sm:text-sm text-amber-50 whitespace-pre-line leading-relaxed bg-slate-950/60 p-3.5 rounded-xl border border-amber-500/20">${escapeHtml(scratchpadSub.homework_data.notes)}</p>
+                        <p class="text-xs sm:text-sm text-amber-50 whitespace-pre-line leading-relaxed bg-slate-950/60 p-3.5 rounded-xl border border-amber-500/20">${escapeHtml(scratchpadSub.state_data.notes)}</p>
                     </div>
                 `;
             }
@@ -2800,7 +2800,7 @@
                 const updatedStr = sub.updated_at ? new Date(sub.updated_at).toLocaleString('it-IT', {
                     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
                 }) : '';
-                const existingFeedback = sub.homework_data?._clinician_feedback || { seen: false, comment: '' };
+                const existingFeedback = sub.state_data?._clinician_feedback || { seen: false, comment: '' };
 
                 return `
                     <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3">
@@ -2856,7 +2856,7 @@
                 return;
             }
 
-            const updatedData = Object.assign({}, sub.homework_data || {}, {
+            const updatedData = Object.assign({}, sub.state_data || {}, {
                 _clinician_feedback: {
                     seen: seenChecked || Boolean(commentVal),
                     comment: commentVal,
@@ -2866,7 +2866,7 @@
 
             const { error: upErr } = await supabaseClient
                 .from('homework_submissions')
-                .update({ homework_data: updatedData })
+                .update({ state_data: updatedData })
                 .eq('user_id', patientId)
                 .eq('module_id', modId);
 
@@ -3014,7 +3014,7 @@
             closeCloudAuthModal();
             document.getElementById('waitingRoomOverlay').classList.add('hidden');
             if (roleMode === 'admin') {
-                currentCloudProfile = { id: 'sandbox-admin', role: 'admin', full_name: 'Dott. Luca Canduci (Demo)' };
+                currentCloudProfile = { id: 'sandbox-admin', role: 'admin', display_name: 'Dott. Luca Canduci (Demo)' };
                 const statusPill = document.getElementById('adminCloudStatusPill');
                 if (statusPill) {
                     statusPill.textContent = '🧪 Modalità Demo Locale';
@@ -3023,7 +3023,7 @@
                 adminPatientsCache = [
                     {
                         id: 'demo-pz-1',
-                        full_name: 'Marco R. (Paziente Demo)',
+                        display_name: 'Marco R. (Paziente Demo)',
                         email: 'marco.demo@esempio.it',
                         role: 'patient',
                         is_approved: true,
@@ -3032,7 +3032,7 @@
                     },
                     {
                         id: 'demo-pz-2',
-                        full_name: 'Elena B. (Paziente Demo)',
+                        display_name: 'Elena B. (Paziente Demo)',
                         email: 'elena.demo@esempio.it',
                         role: 'patient',
                         is_approved: true,
@@ -3046,7 +3046,7 @@
                 populatePatientSelectDropdowns();
                 showToast('Studio Clinico aperto in modalità Demo Locale!');
             } else {
-                currentCloudProfile = { id: 'sandbox-patient', role: 'patient', is_approved: true, full_name: 'Paziente Prova' };
+                currentCloudProfile = { id: 'sandbox-patient', role: 'patient', is_approved: true, display_name: 'Paziente Prova' };
                 document.getElementById('clinicianStudioView').classList.add('hidden');
                 document.getElementById('patientPortalBody').classList.remove('hidden');
                 portalState.unlockedIds = MODULES_DB.map(m => m.id);
@@ -3118,7 +3118,7 @@
             const { data, error } = await supabaseClient.auth.signUp({
                 email,
                 password,
-                options: { data: { full_name: fullName } }
+                options: { data: { display_name: fullName, full_name: fullName } }
             });
 
             btn.disabled = false;
@@ -3198,25 +3198,25 @@
                     if (row.module_id === 'clinician_private_notes' || String(row.module_id).startsWith('clinician_notes_')) {
                         return;
                     }
-                    if (row.module_id === 'session_notes' && row.homework_data?.notes !== undefined) {
-                        try { localStorage.setItem('audhd_session_scratchpad_v1', row.homework_data.notes); } catch (e) {}
+                    if (row.module_id === 'session_notes' && row.state_data?.notes !== undefined) {
+                        try { localStorage.setItem('audhd_session_scratchpad_v1', row.state_data.notes); } catch (e) {}
                         return;
                     }
                     if (String(row.module_id).startsWith('mod_state_')) {
                         const mId = String(row.module_id).replace('mod_state_', '');
-                        if (row.homework_data) modStates[mId] = row.homework_data;
+                        if (row.state_data) modStates[mId] = row.state_data;
                         return;
                     }
                     const mod = MODULES_DB.find(m => m.id === row.module_id);
-                    if (mod && row.homework_data) {
-                        if (isHomeworkDataMeaningful(row.homework_data)) {
-                            try { localStorage.setItem(mod.hwStorageKey, JSON.stringify(row.homework_data)); } catch (e) {}
+                    if (mod && row.state_data) {
+                        if (isHomeworkDataMeaningful(row.state_data)) {
+                            try { localStorage.setItem(mod.hwStorageKey, JSON.stringify(row.state_data)); } catch (e) {}
                             completedSet.add(mod.id);
                         } else {
                             try { localStorage.removeItem(mod.hwStorageKey); } catch (e) {}
                         }
-                        if (row.homework_data._clinician_feedback) {
-                            feedbackMap[mod.id] = row.homework_data._clinician_feedback;
+                        if (row.state_data._clinician_feedback) {
+                            feedbackMap[mod.id] = row.state_data._clinician_feedback;
                         }
                     }
                 });
@@ -3284,12 +3284,14 @@
                         .upsert({
                             user_id: currentCloudUser.id,
                             module_id: modId,
-                            homework_data: existingFb ? { _clinician_feedback: existingFb } : {},
+                            state_data: existingFb ? { _clinician_feedback: existingFb } : {},
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'user_id,module_id' });
                     if (error) {
                         console.error('Errore svuotamento homework su Supabase:', error);
                         showToast('Salvataggio Cloud non riuscito: ' + error.message);
+                    } else {
+                        supabaseClient.from('profiles').update({ completed_modules: portalState.completedHwIds || [] }).eq('id', currentCloudUser.id).then(() => {});
                     }
                     const badge = document.getElementById('viewerCloudSyncBadge');
                     if (badge) {
@@ -3318,13 +3320,15 @@
                         .upsert({
                             user_id: currentCloudUser.id,
                             module_id: modId,
-                            homework_data: parsed,
+                            state_data: parsed,
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'user_id,module_id' });
 
                     if (error) {
                         console.error('Errore salvataggio homework su Supabase:', error);
                         showToast('Salvataggio Cloud non riuscito: ' + error.message);
+                    } else {
+                        supabaseClient.from('profiles').update({ completed_modules: portalState.completedHwIds || [] }).eq('id', currentCloudUser.id).then(() => {});
                     }
                     const badge = document.getElementById('viewerCloudSyncBadge');
                     if (badge) {
@@ -3340,12 +3344,14 @@
                         .upsert({
                             user_id: currentCloudUser.id,
                             module_id: modId,
-                            homework_data: existingFb ? { _clinician_feedback: existingFb } : {},
+                            state_data: existingFb ? { _clinician_feedback: existingFb } : {},
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'user_id,module_id' });
                     if (error) {
                         console.error('Errore sincronizzazione homework vuoto su Supabase:', error);
                         showToast('Salvataggio Cloud non riuscito: ' + error.message);
+                    } else {
+                        supabaseClient.from('profiles').update({ completed_modules: portalState.completedHwIds || [] }).eq('id', currentCloudUser.id).then(() => {});
                     }
                     const badge = document.getElementById('viewerCloudSyncBadge');
                     if (badge) {
@@ -3395,7 +3401,7 @@
                         .upsert({
                             user_id: currentCloudUser.id,
                             module_id: `mod_state_${modId}`,
-                            homework_data: domState,
+                            state_data: domState,
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'user_id,module_id' });
                 }
@@ -3933,7 +3939,7 @@
                     .upsert({
                         user_id: currentCloudUser.id,
                         module_id: 'session_notes',
-                        homework_data: { notes: notesText, updatedAt: new Date().toISOString() },
+                        state_data: { notes: notesText, updatedAt: new Date().toISOString() },
                         updated_at: new Date().toISOString()
                     }, { onConflict: 'user_id,module_id' });
                 document.getElementById('scratchpadSyncStatus').innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-600 mr-1"></i> Sincronizzato con lo Studio Clinico';
@@ -4107,7 +4113,7 @@
                         // Ripristina stato interattivo del Modulo teorico (sia per lavoro in seduta Clinico sia per il Paziente)
                         if (currentViewerMode === 'module' && currentViewerModId) {
                             const savedModState = activeClinicalSessionTarget.active
-                                ? currentDossierSubmissionsMap[`mod_state_${currentViewerModId}`]?.homework_data
+                                ? currentDossierSubmissionsMap[`mod_state_${currentViewerModId}`]?.state_data
                                 : patientModuleStatesMap[currentViewerModId];
                             if (savedModState) {
                                 restoreModuleInteractiveDOMState(doc, frame.contentWindow, savedModState);

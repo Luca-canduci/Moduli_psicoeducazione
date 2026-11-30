@@ -1,5 +1,5 @@
-// Service Worker PWA - Luca Canduci Psicologo (v4 Stabile)
-const CACHE_NAME = 'spazio-clinico-canduci-v4';
+// Service Worker PWA - Luca Canduci Psicologo (v5 Stabile)
+const CACHE_NAME = 'spazio-clinico-canduci-v5';
 const CORE_ASSETS = [
     './',
     './index.html',

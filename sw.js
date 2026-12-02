@@ -1,11 +1,21 @@
-// Service Worker PWA - Luca Canduci Psicologo (v5 Stabile)
-const CACHE_NAME = 'spazio-clinico-canduci-v5';
+// Service Worker PWA - Luca Canduci Psicologo (v6 Stabile - V1.1)
+const CACHE_NAME = 'spazio-clinico-canduci-v6';
 const CORE_ASSETS = [
     './',
     './index.html',
     './manifest.json',
     './icon-192.png',
-    './icon-512.png'
+    './icon-512.png',
+    './css/portal.css',
+    './js/config-state.js',
+    './js/auth-sync.js',
+    './js/admin-studio.js',
+    './js/patient-portal.js',
+    './assets/vendor/tailwindcss.js',
+    './assets/vendor/supabase-js-v2.min.js',
+    './assets/vendor/html2pdf.bundle.min.js',
+    './assets/fontawesome/css/all.min.css',
+    './assets/fonts/fonts.css'
 ];
 
 self.addEventListener('install', (event) => {

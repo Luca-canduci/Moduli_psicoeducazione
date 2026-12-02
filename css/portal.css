@@ -1,0 +1,159 @@
+:root {
+    --brand-sage: #4F6F52;
+    --brand-sage-dark: #3A533D;
+    --brand-sage-light: #739072;
+    --brand-sand: #ECE3CE;
+}
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: #f4f6f3;
+    color: #1e293b;
+    overscroll-behavior-y: none;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+.glass-panel {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(79, 111, 82, 0.16);
+    box-shadow: 0 8px 24px -4px rgba(58, 83, 61, 0.06);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+.module-card {
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background-color 0.3s ease;
+}
+@media (min-width: 768px) {
+    .module-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px -6px rgba(58, 83, 61, 0.12);
+    }
+}
+.module-card.locked-card {
+    background: rgba(241, 245, 241, 0.78);
+    border-style: dashed;
+}
+.area-pill.active-pill {
+    background-color: var(--brand-sage);
+    color: #ffffff;
+    border-color: var(--brand-sage);
+    box-shadow: 0 4px 12px -2px rgba(79, 111, 82, 0.35);
+}
+.admin-Switch-pill.unlocked {
+    background-color: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 700;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.bottom-nav-glass {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(79, 111, 82, 0.18);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 640px) {
+    .mobile-touch-btn {
+        min-height: 44px;
+    }
+}
+
+/* =========================================================================
+   MODALITÀ SENSORIALE "🌙 LUCE SOFFUSA" (RIPOSO VISIVO NEURO-AFFINE)
+   ========================================================================= */
+body.soft-light-mode {
+    background-color: #1a241d !important;
+    color: #e2e8f0 !important;
+}
+body.soft-light-mode .glass-panel,
+body.soft-light-mode .module-card:not(.locked-card) {
+    background: rgba(34, 47, 38, 0.95) !important;
+    border-color: rgba(115, 144, 114, 0.28) !important;
+    color: #e2e8f0 !important;
+}
+body.soft-light-mode .module-card.locked-card {
+    background: rgba(24, 34, 27, 0.75) !important;
+    border-color: rgba(115, 144, 114, 0.18) !important;
+}
+body.soft-light-mode h1,
+body.soft-light-mode h2,
+body.soft-light-mode h3,
+body.soft-light-mode .text-slate-800,
+body.soft-light-mode .text-slate-900 {
+    color: #f1f5f9 !important;
+}
+body.soft-light-mode .text-slate-700,
+body.soft-light-mode .text-slate-600,
+body.soft-light-mode .text-slate-500 {
+    color: #cbd5e1 !important;
+}
+body.soft-light-mode .bg-white {
+    background-color: #243228 !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(115, 144, 114, 0.28) !important;
+}
+body.soft-light-mode .bg-slate-50,
+body.soft-light-mode .bg-slate-100 {
+    background-color: #1d2920 !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(115, 144, 114, 0.22) !important;
+}
+body.soft-light-mode #patientPortalBody input,
+body.soft-light-mode #patientPortalBody textarea,
+body.soft-light-mode #patientPortalBody select,
+body.soft-light-mode #gentleRemindersModal input,
+body.soft-light-mode #gentleRemindersModal select,
+body.soft-light-mode #sessionScratchpadModal textarea,
+body.soft-light-mode #codeUnlockModal input,
+body.soft-light-mode #cloudAuthModal input,
+body.soft-light-mode #passwordUpdateModal input {
+    background-color: #18221b !important;
+    color: #f8fafc !important;
+    border-color: rgba(115, 144, 114, 0.42) !important;
+}
+body.soft-light-mode .bottom-nav-glass {
+    background: rgba(26, 36, 29, 0.96) !important;
+    border-top-color: rgba(115, 144, 114, 0.25) !important;
+}
+
+html.large-text-mode {
+    font-size: 18px !important;
+}
+
+body.reduce-motion-mode *,
+body.reduce-motion-mode *::before,
+body.reduce-motion-mode *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}
+
+@media screen {
+    #dossierPrintArea {
+        display: none !important;
+    }
+}
+
+@media print {
+    body.printing-dossier > *:not(#dossierPrintArea) {
+        display: none !important;
+    }
+    body.printing-dossier {
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+    body.printing-dossier #dossierPrintArea {
+        display: block !important;
+        padding: 16px 24px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+}
